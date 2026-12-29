@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LeafCalc — Cute Glass Calculator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Soft floating botanical background shapes -->
+  <div class="bg-scene" aria-hidden="true">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+    <div class="blob blob-4"></div>
+    <div class="sparkle sp-1"></div>
+    <div class="sparkle sp-2"></div>
+    <div class="sparkle sp-3"></div>
+  </div>
+
+  <main class="app-shell">
+    <!-- AUTH VIEW: Only Name & Password + Helpful Login Assist (connected to SQLite) -->
+    <section id="auth-view" class="glass-card auth-card" aria-labelledby="auth-heading">
+      <div class="brand-header">
+        <div class="brand-badge" aria-hidden="true">
+          <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M18 30V18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M18 20C18 13.5 22.8 8.5 29.5 8.5C29.5 15.2 24.5 20 18 20Z" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+            <path d="M18 23C18 17.5 13.6 13.5 7.5 13.5C7.5 19.6 11.9 23 18 23Z" fill="currentColor" fill-opacity="0.4" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <h1 id="auth-heading" class="brand-title">LeafCalc</h1>
+        <p id="auth-subtitle" class="brand-subtitle">Choose your own name &amp; password</p>
+      </div>
+
+      <div class="auth-tabs" role="tablist" aria-label="Account access">
+        <button
+          id="tab-login"
+          class="tab-btn"
+          type="button"
+          role="tab"
+          aria-selected="false"
+          aria-controls="auth-form"
+        >Log In</button>
+        <button
+          id="tab-signup"
+          class="tab-btn"
+          type="button"
+          role="tab"
+          aria-selected="true"
+          aria-controls="auth-form"
+        >Create Account</button>
+      </div>
+
+      <!-- Helpful quick-fill chips for saved accounts from SQLite (name only, never password) -->
+      <div id="saved-accounts" class="saved-accounts hidden" aria-label="Saved accounts">
+        <span class="saved-label">Tap your name to fill:</span>
+        <div id="saved-chips" class="saved-chips"></div>
+      </div>
+
+      <form id="auth-form" class="auth-form" novalidate>
+        <div class="field">
+          <label for="auth-name">Name</label>
+          <input
+            id="auth-name"
+            name="name"
+            type="text"
+            placeholder="e.g. Anji"
+            autocomplete="username"
+            maxlength="40"
+            required
+          >
+        </div>
+
+        <div class="field">
+          <label for="auth-password">Password</label>
+          <div class="password-wrap">
+            <input
+              id="auth-password"
+              name="password"
+              type="password"
+              placeholder="Set your password"
+              autocomplete="new-password"
+              minlength="4"
+              maxlength="128"
+              required
+            >
+            <button
+              type="button"
+              class="eye-btn"
+              data-toggle-password="auth-password"
+              aria-label="Show password"
+              title="Show password"
+            >
+              <svg class="icon-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+              <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/>
+                <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.5 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/>
+                <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/>
+                <line x1="2" x2="22" y1="2" y2="22"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <p id="auth-message" class="auth-message" role="alert" aria-live="polite"></p>
+
+        <button id="auth-submit" class="primary-btn" type="submit">Create &amp; Enter</button>
+      </form>
+
+      <!-- Inline Login Helper / Forgot Password Reset -->
+      <div id="login-helper" class="login-helper hidden">
+        <button id="forgot-btn" class="text-link" type="button">Forgot password?</button>
+        <div id="reset-confirm" class="reset-confirm hidden" role="group" aria-label="Reset saved account">
+          <p class="reset-text">Reset account <strong id="reset-name-label">your account</strong>? This removes its saved password and history so you can set a new password.</p>
+          <div class="reset-actions">
+            <button id="reset-cancel-btn" class="mini-btn ghost" type="button">Cancel</button>
+            <button id="reset-yes-btn" class="mini-btn danger" type="button">Reset Account</button>
+          </div>
+        </div>
+      </div>
+
+      <p id="auth-footer-note" class="auth-note">
+        Saved in SQLite database so you can log in next time with your name &amp; password.
+      </p>
+
+      <div class="db-status-wrap">
+        <span id="db-status" class="db-status" aria-live="polite">
+          <span class="db-dot" aria-hidden="true"></span>
+          <span id="db-status-text">Connecting to database…</span>
+        </span>
+      </div>
+    </section>
+
+    <!-- CALCULATOR VIEW -->
+    <section id="calc-view" class="glass-card calc-card hidden" aria-label="Calculator">
+      <header class="calc-header">
+        <div class="user-pill">
+          <span class="mini-leaf" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M12 21V12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M12 13C12 8.2 15.6 4.5 20.5 4.5C20.5 9.4 16.8 13 12 13Z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+              <path d="M12 15.5C12 11.4 8.7 8.5 4.5 8.5C4.5 12.6 7.4 15.5 12 15.5Z" fill="currentColor" fill-opacity="0.45" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <span class="greeting">Hi, <strong id="user-display-name">Friend</strong></span>
+        </div>
+
+        <div class="header-actions">
+          <button
+            id="history-btn"
+            class="icon-pill"
+            type="button"
+            aria-expanded="false"
+            aria-controls="history-panel"
+            aria-label="Toggle saved history"
+            title="Saved calculation history"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+              <polyline points="3 3 3 8 8 8"/>
+              <polyline points="12 7 12 12 15.5 14"/>
+            </svg>
+          </button>
+
+          <button
+            id="sound-btn"
+            class="icon-pill"
+            type="button"
+            aria-pressed="true"
+            aria-label="Mute droplet sounds"
+            title="Droplet key sounds: On"
+          >
+            <svg class="icon-sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+            </svg>
+            <svg class="icon-sound-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <line x1="22" y1="9" x2="16" y2="15"/>
+              <line x1="16" y1="9" x2="22" y2="15"/>
+            </svg>
+          </button>
+
+          <button id="logout-btn" class="logout-btn" type="button" title="Log out">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+              <polyline points="16 17 21 12 16 7"/>
+              <line x1="21" x2="9" y1="12" y2="12"/>
+            </svg>
+            <span>Log out</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Saved History Drawer (backed by SQLite) -->
+      <aside id="history-panel" class="history-panel hidden" aria-label="Saved calculation history">
+        <div class="history-head">
+          <span class="history-title">Saved History</span>
+          <button id="clear-history-btn" class="history-clear" type="button">Clear all</button>
+        </div>
+        <ul id="history-list" class="history-list"></ul>
+        <p id="history-empty" class="history-empty">No calculations saved yet. Tap <strong>=</strong> to save!</p>
+      </aside>
+
+      <div class="display-panel" aria-live="polite" aria-atomic="true">
+        <div class="display-glow" aria-hidden="true"></div>
+        <div id="calc-expression" class="display-expression">&nbsp;</div>
+        <div id="calc-result" class="display-value">0</div>
+      </div>
+
+      <!-- Unique Keypad: Sea-Glass Leaf Pebbles + Emerald Jewel Orbs + Sculpted Leaf Equals -->
+      <div class="keypad" role="group" aria-label="Calculator keypad">
+        <button class="key key-util seed-left" type="button" data-action="clear" aria-label="Clear all">
+          <span class="key-label">AC</span>
+          <span class="key-tag" aria-hidden="true">clear</span>
+        </button>
+        <button class="key key-util seed-right" type="button" data-action="backspace" aria-label="Backspace">
+          <span class="key-label">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Z"/>
+              <line x1="18" y1="9" x2="12" y2="15"/>
+              <line x1="12" y1="9" x2="18" y2="15"/>
+            </svg>
+          </span>
+          <span class="key-tag" aria-hidden="true">back</span>
+        </button>
+        <button class="key key-orb" type="button" data-action="percent" aria-label="Percentage">
+          <span class="orb-ring" aria-hidden="true"></span>
+          <span class="key-label">%</span>
+        </button>
+        <button class="key key-orb" type="button" data-op="/" aria-label="Divide">
+          <span class="orb-ring" aria-hidden="true"></span>
+          <span class="key-label">÷</span>
+        </button>
+
+        <button class="key key-pebble p-a" type="button" data-digit="7">
+          <span class="pebble-dew" aria-hidden="true"></span>
+          <span class="key-label">7</span>
+        </button>
+        <button class="key key-pebble p-b" type="button" data-digit="8">
+          <span class="pebble-dew" aria-hidden="true"></span>
+          <span class="key-label">8</span>
+        </button>
+        <button class="key key-pebble p-c" type="button" data-digit="9">
+          <span class="pebble-dew" aria-hidden="true"></span>
+          <span class="key-label">9</span>
+        </button>
+        <button class="key key-orb" type="button" data-op="*" aria-label="Multiply">
+          <span class="orb-ring" aria-hidden="true"></span>
+          <span class="key-label">×</span>
+        </button>
+
+        <button class="key key-pebble p-c" type="button" data-digit="4">
+          <span class="pebble-dew" aria-hidden="true"></span>
+          <span class="key-label">4</span>
+        </button>
+        <button class="key key-pebble p-a" type="button" data-digit="5">
+          <span class="pebble-dew" aria-hidden="true"></span>
+          <span class="key-label">5</span>
+        </button>
+        <button class="key key-pebble p-b" type="button" data-digit="6">
+          <span class="pebble-dew" aria-hidden="true"></span>
+          <span class="key-label">6</span>
+        </button>
+        <button class="key key-orb" type="button" data-op="-" aria-label="Subtract">
+          <span class="orb-ring" aria-hidden="true"></span>
+          <span class="key-label">−</span>
+        </button>
+
+        <button class="key key-pebble p-b" type="button" data-digit="1">
+          <span class="pebble-dew" aria-hidden="true"></span>
+          <span class="key-label">1</span>
+        </button>
+        <button class="key key-pebble p-c" type="button" data-digit="2">
+          <span class="pebble-dew" aria-hidden="true"></span>
+          <span class="key-label">2</span>
+        </button>
+        <button class="key key-pebble p-a" type="button" data-digit="3">
+          <span class="pebble-dew" aria-hidden="true"></span>
+          <span class="key-label">3</span>
+        </button>
+        <button class="key key-orb" type="button" data-op="+" aria-label="Add">
+          <span class="orb-ring" aria-hidden="true"></span>
+          <span class="key-label">+</span>
+        </button>
+
+        <button class="key key-pebble key-zero" type="button" data-digit="0">
+          <span class="pebble-dew" aria-hidden="true"></span>
+          <span class="pebble-dew second" aria-hidden="true"></span>
+          <span class="key-label">0</span>
+        </button>
+        <button class="key key-pebble p-dot" type="button" data-action="decimal" aria-label="Decimal point">
+          <span class="pebble-dew" aria-hidden="true"></span>
+          <span class="key-label">.</span>
+        </button>
+        <button class="key key-leaf-equals" type="button" data-action="equals" aria-label="Equals">
+          <span class="leaf-shimmer" aria-hidden="true"></span>
+          <span class="key-label">=</span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
