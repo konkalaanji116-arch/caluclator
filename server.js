@@ -12,7 +12,7 @@ const db = require('./db');
 
 const NODE_ENV = process.env.NODE_ENV || 'development';
 const PORT = getInt('PORT', 3000);
-const HOST = process.env.HOST || '127.0.0.1';
+const HOST = process.env.HOST || '0.0.0.0';
 const PUBLIC_DIR = path.join(__dirname, 'public');
 const SESSION_COOKIE = process.env.SESSION_COOKIE_NAME || 'leafcalc_session';
 const SESSION_TTL_HOURS = Math.max(1, getInt('SESSION_TTL_HOURS', 24 * 7));
@@ -93,7 +93,17 @@ function isSensitivePath(pathname) {
 function isAllowedOrigin(req) {
   const origin = req.headers.origin;
   if (!origin) return true; // Non-browser clients (curl/tests) or same-origin requests without Origin header
-  return ALLOWED_ORIGINS.has(origin);
+  if (ALLOWED_ORIGINS.has(origin)) return true;
+  // Also allow the current host (e.g. https://caluclator.onrender.com) so the site can call its own API
+  try {
+    const host = req.headers.host;
+    if (host) {
+      const proto = req.headers['x-forwarded-proto'] || (COOKIE_SECURE ? 'https' : 'http');
+      const currentOrigin = `${proto}://${host}`;
+      if (ALLOWED_ORIGINS.has(currentOrigin)) return true;
+    }
+  } catch {}
+  return false;
 }
 
 function parseCookies(cookieHeader = '') {
@@ -240,7 +250,7 @@ async function handleApi(req, res, pathname) {
 
   if (method === 'GET' && pathname === '/api/health') {
     const stats = await db.getStats();
-    sendJson(res, 200, { ok: true, database: 'sqlite', ...stats });
+    sendJson(res, 200, { ok: true, database: 'postgresql', ...stats });
     return;
   }
 
