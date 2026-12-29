@@ -172,9 +172,9 @@ function readJsonBody(req) {
   });
 }
 
-function requireAuth(req, res) {
+async function requireAuth(req, res) {
   const token = getSessionToken(req);
-  const user = db.getSessionUser(token);
+  const user = await db.getSessionUser(token);
   if (!user) {
     sendJson(res, 401, { error: 'Please log in to continue.', code: 'UNAUTHORIZED' });
     return null;
@@ -239,18 +239,18 @@ async function handleApi(req, res, pathname) {
   }
 
   if (method === 'GET' && pathname === '/api/health') {
-    const stats = db.getStats();
+    const stats = await db.getStats();
     sendJson(res, 200, { ok: true, database: 'sqlite', ...stats });
     return;
   }
 
   if (method === 'GET' && pathname === '/api/profiles') {
-    sendJson(res, 200, { profiles: db.listProfiles() });
+    sendJson(res, 200, { profiles: await db.listProfiles() });
     return;
   }
 
   if (method === 'GET' && pathname === '/api/auth/me') {
-    const auth = requireAuth(req, res);
+    const auth = await requireAuth(req, res);
     if (!auth) return;
     sendJson(res, 200, { authenticated: true, user: auth.user });
     return;
@@ -270,7 +270,7 @@ async function handleApi(req, res, pathname) {
       return;
     }
 
-    const existing = db.findUserByName(name);
+    const existing = await db.findUserByName(name);
     if (existing) {
       sendJson(res, 409, {
         error: 'That name is already saved.',
@@ -280,8 +280,8 @@ async function handleApi(req, res, pathname) {
       return;
     }
 
-    const user = db.createUser(name, password);
-    const session = db.createSession(user.id, SESSION_TTL_HOURS);
+    const user = await db.createUser(name, password);
+    const session = await db.createSession(user.id, SESSION_TTL_HOURS);
     sendJson(
       res,
       201,
@@ -305,7 +305,7 @@ async function handleApi(req, res, pathname) {
       return;
     }
 
-    const record = db.findUserByName(name);
+    const record = await db.findUserByName(name);
     if (!record) {
       sendJson(res, 404, { error: 'No account found with that name.', code: 'USER_NOT_FOUND' });
       return;
@@ -320,9 +320,9 @@ async function handleApi(req, res, pathname) {
     }
 
     // Transparently upgrade any pre-.env v1 password hash to peppered v2
-    db.upgradePasswordIfLegacy(record, password);
+    await db.upgradePasswordIfLegacy(record, password);
 
-    const session = db.createSession(record.id, SESSION_TTL_HOURS);
+    const session = await db.createSession(record.id, SESSION_TTL_HOURS);
     sendJson(
       res,
       200,
@@ -340,7 +340,7 @@ async function handleApi(req, res, pathname) {
 
   if (method === 'POST' && pathname === '/api/auth/logout') {
     const token = getSessionToken(req);
-    db.deleteSession(token);
+    await db.deleteSession(token);
     sendJson(res, 200, { ok: true }, { 'Set-Cookie': clearSessionCookie() });
     return;
   }
@@ -356,12 +356,12 @@ async function handleApi(req, res, pathname) {
       sendJson(res, 400, { error: 'Please specify the account name to reset.' });
       return;
     }
-    const existing = db.findUserByName(name);
+    const existing = await db.findUserByName(name);
     if (!existing) {
       sendJson(res, 404, { error: 'Account not found.' });
       return;
     }
-    db.deleteUserByName(name);
+    await db.deleteUserByName(name);
     sendJson(
       res,
       200,
@@ -372,15 +372,15 @@ async function handleApi(req, res, pathname) {
   }
 
   if (method === 'GET' && pathname === '/api/calculations') {
-    const auth = requireAuth(req, res);
+    const auth = await requireAuth(req, res);
     if (!auth) return;
-    const calculations = db.getCalculationsForUser(auth.user.id);
+    const calculations = await db.getCalculationsForUser(auth.user.id);
     sendJson(res, 200, { calculations });
     return;
   }
 
   if (method === 'POST' && pathname === '/api/calculations') {
-    const auth = requireAuth(req, res);
+    const auth = await requireAuth(req, res);
     if (!auth) return;
     const body = await readJsonBody(req);
     const expression = String(body.expression || '').trim();
@@ -391,25 +391,25 @@ async function handleApi(req, res, pathname) {
       return;
     }
 
-    const calculation = db.addCalculation(auth.user.id, expression, result);
+    const calculation = await db.addCalculation(auth.user.id, expression, result);
     sendJson(res, 201, { calculation });
     return;
   }
 
   if (method === 'DELETE' && pathname === '/api/calculations') {
-    const auth = requireAuth(req, res);
+    const auth = await requireAuth(req, res);
     if (!auth) return;
-    const deleted = db.clearCalculationsForUser(auth.user.id);
+    const deleted = await db.clearCalculationsForUser(auth.user.id);
     sendJson(res, 200, { ok: true, deleted });
     return;
   }
 
   const calcMatch = pathname.match(/^\/api\/calculations\/(\d+)$/);
   if (method === 'DELETE' && calcMatch) {
-    const auth = requireAuth(req, res);
+    const auth = await requireAuth(req, res);
     if (!auth) return;
     const calcId = Number(calcMatch[1]);
-    const deleted = db.deleteCalculationForUser(auth.user.id, calcId);
+    const deleted = await db.deleteCalculationForUser(auth.user.id, calcId);
     if (!deleted) {
       sendJson(res, 404, { error: 'History item not found.' });
       return;
@@ -440,17 +440,16 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-function shutdown() {
-  server.close(() => {
-    db.closeDb();
-    process.exit(0);
-  });
+async function shutdown() {
+  await new Promise((resolve) => server.close(resolve));
+  await db.closeDb();
+  process.exit(0);
 }
 
-process.on('SIGINT', shutdown);
-process.on('SIGTERM', shutdown);
+process.on('SIGINT', () => shutdown().catch(() => process.exit(1)));
+process.on('SIGTERM', () => shutdown().catch(() => process.exit(1)));
 
 server.listen(PORT, HOST, () => {
   console.log(`LeafCalc (${NODE_ENV}) running at http://${HOST === '127.0.0.1' ? 'localhost' : HOST}:${PORT}`);
-  console.log(`SQLite database: ${db.DB_PATH}`);
+  console.log('PostgreSQL database: connected');
 });

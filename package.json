@@ -1,7 +1,7 @@
 {
   "name": "leafcalc",
   "version": "1.0.0",
-  "description": "LeafCalc — Full-stack glassmorphism basic arithmetic calculator with Node.js + SQLite auth & history.",
+  "description": "LeafCalc — Full-stack glassmorphism basic arithmetic calculator with Node.js + PostgreSQL auth & history.",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
@@ -9,6 +9,9 @@
   },
   "engines": {
     "node": ">=22.5.0"
+  },
+  "dependencies": {
+    "pg": "^8.15.0"
   },
   "private": true
 }
